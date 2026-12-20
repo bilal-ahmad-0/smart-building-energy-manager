@@ -1,0 +1,26 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { color-scheme: dark; }
+html, body, #root { height: 100%; }
+body { font-feature-settings: 'cv11', 'ss01'; }
+* { scrollbar-width: thin; scrollbar-color: #2a3a58 transparent; }
+
+@layer components {
+  .card { @apply rounded-xl border border-line bg-panel shadow-card; }
+  .card-pad { @apply p-4; }
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-lg border border-line bg-raised px-3 py-1.5 text-sm font-medium text-soft transition-colors hover:border-accent/50 hover:text-white disabled:cursor-not-allowed disabled:opacity-40; }
+  .btn-primary { @apply border-accent/40 bg-accent/15 text-accent hover:bg-accent/25 hover:text-white; }
+  .btn-danger { @apply border-crit/40 bg-crit/10 text-crit hover:bg-crit/20 hover:text-white; }
+  .input { @apply w-full rounded-lg border border-line bg-bg px-3 py-1.5 text-sm text-soft outline-none transition-colors focus:border-accent/60; }
+  .label { @apply mb-1 block text-xs font-medium uppercase tracking-wide text-muted; }
+  .badge { @apply inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium; }
+  .th { @apply px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-wide text-muted; }
+  .td { @apply px-3 py-2 text-sm; }
+}
+
+@keyframes pulse-dot { 0%,100% { opacity: 1 } 50% { opacity: .35 } }
+.pulse-dot { animation: pulse-dot 1.6s ease-in-out infinite; }
+@keyframes slide-in { from { opacity: 0; transform: translateY(-4px) } to { opacity: 1; transform: none } }
+.slide-in { animation: slide-in .25s ease-out; }
