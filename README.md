@@ -41,7 +41,7 @@ python -m pytest                                    # backend tests (run from th
 If PowerShell blocks scripts: `Set-ExecutionPolicy -Scope Process Bypass`.
 The simulation starts automatically (`SBEM_AUTOSTART=0` starts it stopped; see `.env.example`).
 
-## What to demonstrate (viva walk-through)
+## demonstration 
 
 1. **Overview** – watch the live chart; shortly after start the Laboratory heats up, its agent requests the AC and the
    controller approves; the event appears in the activity feed.
@@ -87,4 +87,3 @@ Rule **order is priority**: the first matching rule that mentions a device decid
   would revert them on the next tick.
 * Fans and ACs are *non-essential*: they are refused once the load would exceed the critical threshold (default 95 %).
 * Rooms are fixed to the configured set (names cannot be changed at runtime); no database is used.
-* The agents are autonomous rule-driven agents, not LLM agents (the brief asks you to confirm this with your instructor).
