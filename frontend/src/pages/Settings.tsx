@@ -1,12 +1,17 @@
-import { Pause, Play, RotateCcw, Save } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { api, ApiError } from '../api'
-import { Badge, Card, ErrorBox, PageHeader, Spinner } from '../components/ui'
+import { ErrorBox, PageHeader, Spinner } from '../components/ui'
 import { useStore } from '../store'
 import type { Settings as S } from '../types'
 
 function Field({ label, hint, error, children }: { label: string; hint?: string; error?: string; children: ReactNode }) {
-  return <label className="block"><span className="label">{label}</span>{children}{error ? <span className="mt-1 block text-xs text-crit">{error}</span> : hint && <span className="mt-1 block text-xs text-muted">{hint}</span>}</label>
+  return (
+    <label className="block">
+      <span className="mb-1 block text-xs text-soft">{label}</span>
+      {children}
+      {error ? <span className="mt-1 block text-xs text-crit">{error}</span> : hint && <span className="mt-1 block text-xs text-muted">{hint}</span>}
+    </label>
+  )
 }
 
 function num(v: string) { return v === '' ? NaN : Number(v) }
@@ -51,80 +56,121 @@ export default function Settings() {
   }
   const sim = async (a: string) => { try { await api(`/api/simulation/${a}`, { method: 'POST' }) } catch (e) { toast('warn', (e as Error).message) } }
   const n = (k: string, v: number, set: (x: number) => void, props: { step?: number; min?: number; max?: number } = {}) => (
-    <input className={`input ${errs[k] ? '!border-crit' : ''}`} type="number" value={Number.isNaN(v) ? '' : v} step={props.step ?? 1} min={props.min} max={props.max} onChange={e => edit(() => set(num(e.target.value)))} />
+    <input className="input" aria-invalid={!!errs[k]} type="number" value={Number.isNaN(v) ? '' : v} step={props.step ?? 1} min={props.min} max={props.max} onChange={e => edit(() => set(num(e.target.value)))} />
   )
 
   return (
-    <>
-      <PageHeader title="System Settings" description="Every value is validated here and again by the server. Changes apply to the running system immediately."
-        actions={<>
-          {dirty && <Badge tone="warn">unsaved changes</Badge>}
-          <button className="btn" disabled={!dirty} onClick={() => { setDirty(false); setForm(structuredClone(settings)) }}>Discard</button>
-          <button className="btn btn-primary" disabled={!dirty || invalid || saving} onClick={save}><Save className="h-3.5 w-3.5" /> Apply settings</button>
-        </>} />
-      {serverErr && <div className="mb-4"><ErrorBox message={serverErr} /></div>}
+    <div className="max-w-4xl pb-4">
+      <PageHeader title="Settings" actions={<>
+        {dirty && <span className="mr-1 text-xs text-warn">Unsaved changes</span>}
+        <button className="btn" disabled={!dirty} onClick={() => { setDirty(false); setForm(structuredClone(settings)) }}>Discard</button>
+        <button className="btn btn-primary" disabled={!dirty || invalid || saving} onClick={save}>Apply settings</button>
+      </>} />
 
-      <Card className="mb-4" title="Simulation control" subtitle={`State: ${simulation.state} · tick ${simulation.tick}`}>
-        <div className="flex flex-wrap gap-2">
-          <button className="btn btn-primary" disabled={simulation.state !== 'stopped'} onClick={() => sim('start')}><Play className="h-3.5 w-3.5" /> Start</button>
-          <button className="btn" disabled={simulation.state !== 'running'} onClick={() => sim('pause')}><Pause className="h-3.5 w-3.5" /> Pause</button>
-          <button className="btn" disabled={simulation.state !== 'paused'} onClick={() => sim('resume')}><Play className="h-3.5 w-3.5" /> Resume</button>
-          <button className="btn btn-danger" onClick={() => sim('reset')}><RotateCcw className="h-3.5 w-3.5" /> Reset</button>
-        </div>
-        <p className="mt-2 text-xs text-muted">Reset stops the simulation, switches all devices off, clears history and events and restores each room's initial conditions. The rules are kept.</p>
-      </Card>
+      {serverErr && <div className="mb-3"><ErrorBox message={serverErr} /></div>}
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card title="Building power" subtitle="The shared budget enforced by the central controller">
+      <div className="space-y-5">
+        <section className="grid gap-4 border-t border-line pt-4 md:grid-cols-[176px_minmax(0,1fr)] md:gap-6">
+          <div>
+            <h2 className="text-sm font-medium text-fg">Simulation control</h2>
+            <p className="mt-1 text-xs text-muted">State: {simulation.state} · tick {simulation.tick}</p>
+          </div>
+          <div>
+            <div className="flex flex-wrap gap-1.5">
+              <button className="btn btn-primary" disabled={simulation.state !== 'stopped'} onClick={() => sim('start')}>Start</button>
+              <button className="btn" disabled={simulation.state !== 'running'} onClick={() => sim('pause')}>Pause</button>
+              <button className="btn" disabled={simulation.state !== 'paused'} onClick={() => sim('resume')}>Resume</button>
+              <button className="btn btn-danger" onClick={() => sim('reset')}>Reset</button>
+            </div>
+            <p className="mt-2 text-xs leading-[18px] text-muted">Reset stops the simulation, switches all devices off, clears history and events and restores each room's initial conditions. The rules are kept.</p>
+          </div>
+        </section>
+
+        <section className="grid gap-4 border-t border-line pt-4 md:grid-cols-[176px_minmax(0,1fr)] md:gap-6">
+          <div>
+            <h2 className="text-sm font-medium text-fg">Building power</h2>
+            <p className="mt-1 text-xs text-muted">Shared budget enforced by the central controller.</p>
+          </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Power limit (W)" error={errs.power_limit_w} hint="Lowering it sheds devices if needed">{n('power_limit_w', form.power_limit_w, v => (form.power_limit_w = v), { step: 100 })}</Field>
             <Field label="Warning threshold (%)" error={errs.warning_threshold_pct}>{n('warning_threshold_pct', form.warning_threshold_pct, v => (form.warning_threshold_pct = v))}</Field>
-            <Field label="Critical threshold (%)" error={errs.critical_threshold_pct} hint="Fans/ACs are refused above this load">{n('critical_threshold_pct', form.critical_threshold_pct, v => (form.critical_threshold_pct = v))}</Field>
+            <Field label="Critical threshold (%)" error={errs.critical_threshold_pct} hint="Fans and ACs are refused above this load">{n('critical_threshold_pct', form.critical_threshold_pct, v => (form.critical_threshold_pct = v))}</Field>
           </div>
-        </Card>
-        <Card title="Device power ratings" subtitle="Draw of each device when ON">
+        </section>
+
+        <section className="grid gap-4 border-t border-line pt-4 md:grid-cols-[176px_minmax(0,1fr)] md:gap-6">
+          <div>
+            <h2 className="text-sm font-medium text-fg">Device power ratings</h2>
+            <p className="mt-1 text-xs text-muted">Draw of each device while on.</p>
+          </div>
           <div className="grid gap-3 sm:grid-cols-3">
             <Field label="Lights (W)" error={errs.lights_w}>{n('lights_w', form.device_ratings.lights_w, v => (form.device_ratings.lights_w = v))}</Field>
             <Field label="Fan (W)" error={errs.fan_w}>{n('fan_w', form.device_ratings.fan_w, v => (form.device_ratings.fan_w = v))}</Field>
             <Field label="Air conditioner (W)" error={errs.ac_w}>{n('ac_w', form.device_ratings.ac_w, v => (form.device_ratings.ac_w = v))}</Field>
           </div>
-        </Card>
-        <Card title="Simulation" subtitle="Speed, temperature range and occupancy behaviour">
+        </section>
+
+        <section className="grid gap-4 border-t border-line pt-4 md:grid-cols-[176px_minmax(0,1fr)] md:gap-6">
+          <div>
+            <h2 className="text-sm font-medium text-fg">Simulation</h2>
+            <p className="mt-1 text-xs text-muted">Speed, temperature range and occupancy behaviour.</p>
+          </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Speed (×)" error={errs.simulation_speed} hint="Ticks per second">{n('simulation_speed', form.simulation_speed, v => (form.simulation_speed = v), { step: 0.25 })}</Field>
             <Field label="Occupancy change probability" error={errs.occupancy_change_prob} hint="Per room per tick (0–0.5)">{n('occupancy_change_prob', form.occupancy_change_prob, v => (form.occupancy_change_prob = v), { step: 0.01 })}</Field>
             <Field label="Ambient minimum (°C)" error={errs.ambient_min_c}>{n('ambient_min_c', form.ambient_min_c, v => (form.ambient_min_c = v))}</Field>
             <Field label="Ambient maximum (°C)" error={errs.ambient_max_c}>{n('ambient_max_c', form.ambient_max_c, v => (form.ambient_max_c = v))}</Field>
           </div>
-        </Card>
-        <Card title="Agent behaviour" subtitle="How agents react to rejections and manual control">
+        </section>
+
+        <section className="grid gap-4 border-t border-line pt-4 md:grid-cols-[176px_minmax(0,1fr)] md:gap-6">
+          <div>
+            <h2 className="text-sm font-medium text-fg">Agent behaviour</h2>
+            <p className="mt-1 text-xs text-muted">How agents react to rejections and manual control.</p>
+          </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Retry cooldown (ticks)" error={errs.retry_cooldown_ticks} hint="Wait after a rejected ON request">{n('retry_cooldown_ticks', form.retry_cooldown_ticks, v => (form.retry_cooldown_ticks = v))}</Field>
             <Field label="Manual hold (seconds)" error={errs.manual_hold_seconds} hint="Agents leave manually set devices alone">{n('manual_hold_seconds', form.manual_hold_seconds, v => (form.manual_hold_seconds = v))}</Field>
           </div>
-        </Card>
-      </div>
+        </section>
 
-      <Card className="mt-4" title="Rooms" subtitle="Room names are fixed; initial values apply on the next reset" pad={false}>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[720px]">
-            <thead><tr className="border-b border-line"><th className="th">Room</th><th className="th">Target °C</th><th className="th">Initial °C</th><th className="th">Starts occupied</th><th className="th">Occupancy bias</th><th className="th">Heat factor</th></tr></thead>
-            <tbody className="divide-y divide-line/50">
-              {form.rooms.map((r, i) => (
-                <tr key={r.name}>
-                  <td className="td font-medium text-white">{r.name}</td>
-                  <td className="td">{n(`r${i}.target`, r.target_temperature_c, v => (form.rooms[i].target_temperature_c = v))}</td>
-                  <td className="td">{n(`r${i}.init`, r.initial_temperature_c, v => (form.rooms[i].initial_temperature_c = v), { step: 0.5 })}</td>
-                  <td className="td"><input type="checkbox" className="h-4 w-4 accent-sky-400" checked={r.initial_occupancy} onChange={e => edit(() => (form.rooms[i].initial_occupancy = e.target.checked))} /></td>
-                  <td className="td">{n(`r${i}.bias`, r.occupancy_bias, v => (form.rooms[i].occupancy_bias = v), { step: 0.05 })}</td>
-                  <td className="td">{n(`r${i}.heat`, r.heat_factor, v => (form.rooms[i].heat_factor = v), { step: 0.1 })}</td>
+        <section className="border-t border-line pt-4">
+          <div className="mb-2.5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+            <h2 className="text-sm font-medium text-fg">Rooms</h2>
+            <p className="text-xs text-muted">Room names are fixed; initial values apply on the next reset.</p>
+          </div>
+          <div className="overflow-x-auto rounded-sm border border-line bg-panel">
+            <table className="w-full min-w-[680px]">
+              <thead>
+                <tr>
+                  <th className="th">Room</th>
+                  <th className="th">Target (°C)</th>
+                  <th className="th">Initial (°C)</th>
+                  <th className="th">Starts occupied</th>
+                  <th className="th">Occupancy bias</th>
+                  <th className="th">Heat factor</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        {Object.keys(errs).filter(k => k.startsWith('r')).length > 0 && <p className="px-4 pb-3 text-xs text-crit">Some room values are out of range.</p>}
-      </Card>
-    </>
+              </thead>
+              <tbody className="divide-y divide-line/60">
+                {form.rooms.map((r, i) => (
+                  <tr key={r.name}>
+                    <td className="td font-medium text-fg">{r.name}</td>
+                    <td className="td w-[112px]">{n(`r${i}.target`, r.target_temperature_c, v => (form.rooms[i].target_temperature_c = v))}</td>
+                    <td className="td w-[112px]">{n(`r${i}.init`, r.initial_temperature_c, v => (form.rooms[i].initial_temperature_c = v), { step: 0.5 })}</td>
+                    <td className="td">
+                      <input type="checkbox" className="mt-1.5 h-3.5 w-3.5 accent-accent" aria-label={`${r.name} starts occupied`} checked={r.initial_occupancy}
+                        onChange={e => edit(() => (form.rooms[i].initial_occupancy = e.target.checked))} />
+                    </td>
+                    <td className="td w-[112px]">{n(`r${i}.bias`, r.occupancy_bias, v => (form.rooms[i].occupancy_bias = v), { step: 0.05 })}</td>
+                    <td className="td w-[112px]">{n(`r${i}.heat`, r.heat_factor, v => (form.rooms[i].heat_factor = v), { step: 0.1 })}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {Object.keys(errs).filter(k => k.startsWith('r')).length > 0 && <p className="mt-2 text-xs text-crit">Some room values are out of range.</p>}
+        </section>
+      </div>
+    </div>
   )
 }

@@ -1,9 +1,10 @@
-import { Bot, Building2, Cpu, Gauge, Plug, ShieldCheck, Users } from 'lucide-react'
-import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { Link } from 'react-router-dom'
-import { DeviceChip, EventRow, Occupancy, tempTone } from '../components/parts'
-import { Badge, Card, Empty, ErrorBox, PageHeader, Progress, Spinner, Stat, chartTooltip } from '../components/ui'
+import { EventRow, Occupancy, tempTone } from '../components/parts'
+import { Empty, ErrorBox, Figure, PageHeader, Panel, Progress, Spinner, StatStrip, Status, chartTooltip } from '../components/ui'
+import type { Tone } from '../components/ui'
 import { DEVICE_COLORS, ROOM_COLORS, clock, deviceLabel, levelColor, temp, watts } from '../format'
+import { C } from '../lib/theme'
 import { useStore } from '../store'
 
 export default function Overview() {
@@ -13,125 +14,153 @@ export default function Overview() {
   const util = building.utilization * 100
   const warn = settings?.warning_threshold_pct ?? 80, crit = settings?.critical_threshold_pct ?? 95
   const color = levelColor(util, warn, crit)
+  const utilTone: Tone | undefined = util >= crit ? 'crit' : util >= warn ? 'warn' : undefined
   const chart = history.map(s => ({ t: s.t, total: s.total_w, limit: s.limit_w }))
   const activeAgents = agents.filter(a => a.worker_status === 'running').length
   const byRoom = building.rooms.map(r => ({ name: r.name, watts: r.power_w }))
   const byDevice = Object.entries(building.power_by_device).map(([k, v]) => ({ name: deviceLabel(k), key: k, watts: v }))
   const nothingOn = byDevice.every(d => d.watts === 0)
+  const maxDevice = Math.max(...byDevice.map(d => d.watts), 1)
+  const tickProps = { fill: C.muted, fontSize: 11, fontFamily: '"IBM Plex Mono", monospace' }
+  // Round the chart top to a readable step so the limit stays visible and ticks are round numbers.
+  const chartPeak = Math.max(building.limit_w, ...chart.map(c => c.total), 1)
+  const yStep = chartPeak > 4000 ? 2000 : chartPeak > 2000 ? 1000 : 500
+  const yTop = Math.ceil((chartPeak * 1.1) / yStep) * yStep
+  const yTicks = Array.from({ length: Math.round(yTop / yStep) + 1 }, (_, i) => i * yStep)
 
   return (
     <>
-      <PageHeader title="Overview" description="Live electricity use, room status and agent activity for the whole building." />
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Consumption" value={watts(building.total_w)} icon={<Plug className="h-4 w-4" />} tone={util >= crit ? 'crit' : util >= warn ? 'warn' : undefined} hint="Total building draw now" />
-        <Stat label="Power limit" value={watts(building.limit_w)} icon={<Gauge className="h-4 w-4" />} hint="Shared budget enforced by the controller" />
-        <Stat label="Available" value={watts(building.available_w)} icon={<Cpu className="h-4 w-4" />} hint="Headroom for new devices" />
-        <Stat label="Budget utilisation" value={`${util.toFixed(0)}%`} icon={<Gauge className="h-4 w-4" />} tone={util >= crit ? 'crit' : util >= warn ? 'warn' : 'ok'}>
-          <div className="mt-2"><Progress value={util} color={color} /></div>
-        </Stat>
-        <Stat label="Occupied rooms" value={`${building.occupied_rooms} / ${building.rooms.length}`} icon={<Users className="h-4 w-4" />} />
-        <Stat label="Active devices" value={building.active_devices} icon={<Building2 className="h-4 w-4" />} hint={`of ${building.rooms.length * 3} installed`} />
-        <Stat label="Active agents" value={`${activeAgents} / ${agents.length}`} icon={<Bot className="h-4 w-4" />} hint="Autonomous room workers" />
-        <Stat label="System health" value={health ? 'Healthy' : 'Fault'} icon={<ShieldCheck className="h-4 w-4" />} tone={health ? (util >= crit ? 'crit' : util >= warn ? 'warn' : 'ok') : 'crit'}
-          hint={health ? 'Power invariant 0 ≤ P ≤ limit holds' : 'Invariant check failed'} />
-      </div>
+      <PageHeader title="Overview" meta={`Last sample ${clock(building.timestamp)}`} />
 
-      <div className="mt-4 grid gap-4 xl:grid-cols-3">
-        <Card className="xl:col-span-2" title="Live power consumption" subtitle="Total building load against the configured limit"
-          actions={<Badge tone={util >= crit ? 'crit' : util >= warn ? 'warn' : 'ok'} dot>{util.toFixed(0)}% of limit</Badge>}>
-          {chart.length < 2 ? <Empty title="Waiting for telemetry" hint="Start the simulation to see live data." /> : (
-            <div className="h-64">
+      <StatStrip>
+        <Figure label="Consumption" value={watts(building.total_w)} tone={utilTone} />
+        <Figure label="Power limit" value={watts(building.limit_w)} />
+        <Figure label="Available" value={watts(building.available_w)} />
+        <Figure label="Budget utilisation" value={`${util.toFixed(0)}%`} tone={utilTone}>
+          <div className="mt-1.5"><Progress value={util} color={color} /></div>
+        </Figure>
+        <Figure label="Rooms occupied" value={`${building.occupied_rooms} / ${building.rooms.length}`} />
+        <Figure label="Devices on" value={`${building.active_devices} / ${building.rooms.length * 3}`} />
+        <Figure label="Agents running" value={`${activeAgents} / ${agents.length}`} />
+        <Figure label="System health" value={health ? 'Healthy' : 'Fault'} tone={health ? (util >= crit ? 'crit' : util >= warn ? 'warn' : 'ok') : 'crit'} />
+      </StatStrip>
+
+      <div className="mt-3 grid gap-3 xl:grid-cols-[minmax(0,1fr)_320px]">
+        <Panel title="Live power consumption" meta="Building total, W"
+          actions={<Status tone={util >= crit ? 'crit' : util >= warn ? 'warn' : 'ok'}>{util.toFixed(0)}% of limit</Status>}>
+          {chart.length < 2 ? (
+            <div className="flex h-[320px] items-center justify-center"><Empty title="Waiting for telemetry" hint="Start the simulation to see live data." /></div>
+          ) : (
+            <div className="h-[320px] px-1.5 pb-2 pt-3">
               <ResponsiveContainer>
-                <AreaChart data={chart} margin={{ left: -10, right: 8, top: 8 }}>
-                  <defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#38bdf8" stopOpacity={0.35} /><stop offset="100%" stopColor="#38bdf8" stopOpacity={0} /></linearGradient></defs>
-                  <CartesianGrid stroke="#1b2740" vertical={false} />
-                  <XAxis dataKey="t" tickFormatter={clock} stroke="#5b6b88" fontSize={11} minTickGap={40} />
-                  <YAxis stroke="#5b6b88" fontSize={11} domain={[0, (max: number) => Math.max(max, building.limit_w) * 1.08]} unit=" W" />
-                  <Tooltip {...chartTooltip} labelFormatter={(v: number) => clock(v)} formatter={(v: number) => `${Math.round(v)} W`} />
-                  <ReferenceLine y={building.limit_w} stroke="#f87171" strokeDasharray="5 4" label={{ value: 'Power limit', fill: '#f87171', fontSize: 11, position: 'insideTopRight' }} />
-                  <Area type="monotone" dataKey="total" name="Consumption" stroke="#38bdf8" strokeWidth={2} fill="url(#g1)" isAnimationActive={false} />
-                </AreaChart>
+                <LineChart data={chart} margin={{ left: 4, right: 30, top: 6, bottom: 0 }}>
+                  <CartesianGrid stroke={C.grid} vertical={false} />
+                  <XAxis dataKey="t" tickFormatter={clock} tick={tickProps} tickLine={false} axisLine={{ stroke: C.line }} minTickGap={52} />
+                  <YAxis tick={tickProps} tickLine={false} axisLine={false} width={62} domain={[0, yTop]} ticks={yTicks}
+                    tickFormatter={(v: number) => `${v} W`} />
+                  <Tooltip {...chartTooltip} labelFormatter={(v: number) => clock(v)} formatter={(v: number) => [`${Math.round(v)} W`, 'Consumption']} />
+                  <ReferenceLine y={building.limit_w} stroke={C.crit} strokeDasharray="4 4" strokeWidth={1}
+                    label={{ value: `Limit ${Math.round(building.limit_w)} W`, fill: C.crit, fontSize: 11, position: 'insideTopRight' }} />
+                  <Line type="monotone" dataKey="total" name="Consumption" stroke={C.accent} strokeWidth={1.5} dot={false}
+                    activeDot={{ r: 2.5, strokeWidth: 0, fill: C.accent }} isAnimationActive={false} />
+                </LineChart>
               </ResponsiveContainer>
             </div>
           )}
-        </Card>
+        </Panel>
 
-        <Card title="Live activity" subtitle="Agent decisions, power requests, warnings" actions={<Link to="/events" className="text-xs text-accent hover:underline">Event Center →</Link>}>
-          {events.length === 0 ? <Empty title="No events yet" /> : (
-            <ul className="-my-2 max-h-64 divide-y divide-line/60 overflow-y-auto pr-1">
+        <Panel title="Live activity" meta="Newest first" actions={<Link to="/events" className="link text-xs">All events</Link>}>
+          {events.length === 0 ? (
+            <div className="flex h-[320px] items-center justify-center"><Empty title="No events yet" /></div>
+          ) : (
+            <ul className="h-[320px] divide-y divide-line/60 overflow-y-auto px-3 py-1">
               {events.slice(0, 14).map(e => <EventRow key={e.id} e={e} />)}
             </ul>
           )}
-        </Card>
+        </Panel>
       </div>
 
-      <h2 className="mb-2 mt-6 text-sm font-semibold text-white">Rooms</h2>
-      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-        {building.rooms.map(r => {
-          const agent = agents.find(a => a.room === r.name)
-          return (
-            <Link to={`/building?room=${encodeURIComponent(r.name)}`} key={r.name} className="card card-pad block transition-colors hover:border-accent/40">
-              <div className="flex items-center justify-between">
-                <div className="font-medium text-white">{r.name}</div>
-                <Occupancy occupied={r.occupancy} />
-              </div>
-              <div className="mt-3 flex items-end justify-between">
-                <div>
-                  <div className={`text-3xl font-semibold tabular-nums ${tempTone(r.temperature, r.target_temperature)}`}>{temp(r.temperature)}</div>
-                  <div className="text-xs text-muted">target {r.target_temperature}°C</div>
-                </div>
-                <div className="text-right">
-                  <div className="text-lg font-semibold tabular-nums text-white">{watts(r.power_w)}</div>
-                  <div className="text-xs text-muted">room draw</div>
-                </div>
-              </div>
-              <div className="mt-3 flex items-center justify-between">
-                <div className="flex gap-1.5">{r.devices.map(d => <DeviceChip key={d.device} d={d} compact />)}</div>
-                {agent && <Badge tone={agent.worker_status === 'running' ? 'ok' : agent.worker_status === 'error' ? 'crit' : 'warn'} dot>{agent.worker_status}</Badge>}
-              </div>
-            </Link>
-          )
-        })}
+      <div className="mb-1.5 mt-4 flex items-baseline justify-between">
+        <h2 className="text-sm font-medium text-fg">Rooms</h2>
+        <span className="text-2xs text-muted">{building.rooms.length} rooms</span>
+      </div>
+      <div className="overflow-x-auto rounded-sm border border-line bg-panel">
+        <table className="w-full min-w-[760px]">
+          <thead>
+            <tr>
+              <th className="th">Room</th>
+              <th className="th">Occupancy</th>
+              <th className="th text-right">Temperature</th>
+              <th className="th text-right">Target</th>
+              <th className="th text-right">Draw</th>
+              <th className="th">Devices</th>
+              <th className="th">Agent</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-line/60">
+            {building.rooms.map(r => {
+              const agent = agents.find(a => a.room === r.name)
+              return (
+                <tr key={r.name} className="hover:bg-raised/40">
+                  <td className="td"><Link to={`/building?room=${encodeURIComponent(r.name)}`} className="link font-medium">{r.name}</Link></td>
+                  <td className="td"><Occupancy occupied={r.occupancy} /></td>
+                  <td className={`td num text-right ${tempTone(r.temperature, r.target_temperature)}`}>{temp(r.temperature)}</td>
+                  <td className="td num text-right text-muted">{r.target_temperature.toFixed(1)}°C</td>
+                  <td className="td num text-right text-fg">{watts(r.power_w)}</td>
+                  <td className="td">
+                    <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs">
+                      {r.devices.map(d => (
+                        <span key={d.device} className={d.on ? 'text-soft' : 'text-faint'}>
+                          <span className={`mr-1 inline-block h-1.5 w-1.5 rounded-[1px] align-middle ${d.on ? 'bg-soft' : 'border border-line-strong'}`} />
+                          {deviceLabel(d.device)}{d.on ? ` on, ${d.watts} W` : ' off'}
+                        </span>
+                      ))}
+                    </div>
+                  </td>
+                  <td className="td">
+                    {agent
+                      ? <Status tone={agent.worker_status === 'running' ? 'ok' : agent.worker_status === 'error' ? 'crit' : 'warn'}>{agent.worker_status}</Status>
+                      : <span className="text-muted">—</span>}
+                  </td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
       </div>
 
-      <div className="mt-4 grid gap-4 md:grid-cols-2">
-        <Card title="Energy distribution — by room" subtitle="Current draw">
-          <div className="h-48">
+      <div className="mt-3 grid gap-3 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <Panel title="Consumption by room" meta="Current draw, W">
+          <div className="h-[184px] px-1 pb-1 pt-3">
             <ResponsiveContainer>
-              <BarChart data={byRoom} layout="vertical" margin={{ left: 20, right: 12 }}>
-                <CartesianGrid stroke="#1b2740" horizontal={false} />
-                <XAxis type="number" stroke="#5b6b88" fontSize={11} unit=" W" />
-                <YAxis type="category" dataKey="name" stroke="#8a9bb8" fontSize={12} width={110} />
-                <Tooltip {...chartTooltip} formatter={(v: number) => `${Math.round(v)} W`} cursor={{ fill: '#16213a' }} />
-                <Bar dataKey="watts" name="Power" radius={[0, 4, 4, 0]} isAnimationActive={false}>
+              <BarChart data={byRoom} layout="vertical" margin={{ left: 4, right: 16, top: 0, bottom: 0 }}>
+                <CartesianGrid stroke={C.grid} horizontal={false} />
+                <XAxis type="number" tick={tickProps} tickLine={false} axisLine={{ stroke: C.line }} unit=" W" />
+                <YAxis type="category" dataKey="name" width={92} tick={{ fill: C.soft, fontSize: 12 }} tickLine={false} axisLine={false} />
+                <Tooltip {...chartTooltip} formatter={(v: number) => [`${Math.round(v)} W`, 'Draw']} cursor={{ fill: C.raised, fillOpacity: 0.6 }} />
+                <Bar dataKey="watts" name="Draw" barSize={12} radius={[0, 2, 2, 0]} isAnimationActive={false}>
                   {byRoom.map((_, i) => <Cell key={i} fill={ROOM_COLORS[i % ROOM_COLORS.length]} />)}
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
           </div>
-        </Card>
-        <Card title="Energy distribution — by device type" subtitle="Current draw">
-          {nothingOn ? <Empty title="All devices are off" /> : (
-            <div className="flex h-48 items-center">
-              <ResponsiveContainer width="55%" height="100%">
-                <PieChart>
-                  <Pie data={byDevice.filter(d => d.watts > 0)} dataKey="watts" nameKey="name" innerRadius={42} outerRadius={70} paddingAngle={2} stroke="none" isAnimationActive={false}>
-                    {byDevice.filter(d => d.watts > 0).map(d => <Cell key={d.key} fill={DEVICE_COLORS[d.key]} />)}
-                  </Pie>
-                  <Tooltip {...chartTooltip} formatter={(v: number) => `${Math.round(v)} W`} />
-                </PieChart>
-              </ResponsiveContainer>
-              <ul className="flex-1 space-y-2 text-sm">
-                {byDevice.map(d => (
-                  <li key={d.key} className="flex items-center justify-between">
-                    <span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-sm" style={{ background: DEVICE_COLORS[d.key] }} />{d.name}</span>
-                    <span className="tabular-nums text-white">{watts(d.watts)}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
+        </Panel>
+
+        <Panel title="Consumption by device type" meta="Current draw, W" pad>
+          {nothingOn ? <div className="flex h-[160px] items-center justify-center"><Empty title="All devices are off" /></div> : (
+            <ul className="divide-y divide-line/60">
+              {byDevice.map(d => (
+                <li key={d.key} className="flex items-center gap-3 py-2 first:pt-0.5 last:pb-0.5">
+                  <span className="w-12 shrink-0 text-xs text-soft">{d.name}</span>
+                  <div className="h-1.5 flex-1 overflow-hidden rounded-[1px] bg-raised">
+                    <div className="h-full" style={{ width: `${(d.watts / maxDevice) * 100}%`, background: DEVICE_COLORS[d.key] }} />
+                  </div>
+                  <span className="num w-16 shrink-0 text-right text-xs text-fg">{watts(d.watts)}</span>
+                </li>
+              ))}
+            </ul>
           )}
-        </Card>
+        </Panel>
       </div>
     </>
   )

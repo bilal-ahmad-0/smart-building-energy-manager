@@ -1,6 +1,7 @@
 import * as monaco from 'monaco-editor'
 import EditorWorker from 'monaco-editor/esm/vs/editor/editor.worker?worker'
 import { loader } from '@monaco-editor/react'
+import { C } from './lib/theme'
 
 // Bundle Monaco locally (no CDN) so the editor works offline during a demo.
 ;(self as unknown as { MonacoEnvironment: unknown }).MonacoEnvironment = { getWorker: () => new EditorWorker() }
@@ -32,16 +33,26 @@ export function registerDsl() {
   monaco.editor.defineTheme('sb-dark', {
     base: 'vs-dark', inherit: true,
     rules: [
-      { token: 'keyword', foreground: '38bdf8', fontStyle: 'bold' },
-      { token: 'variable.predefined', foreground: 'a78bfa' },
-      { token: 'type', foreground: 'fbbf24' },
-      { token: 'number', foreground: '34d399' },
-      { token: 'constant', foreground: '34d399' },
-      { token: 'operator', foreground: 'f472b6' },
-      { token: 'comment', foreground: '5b6b88', fontStyle: 'italic' },
-      { token: 'identifier', foreground: 'e2e8f0' },
+      { token: 'keyword', foreground: '6fb3c2', fontStyle: 'bold' },
+      { token: 'variable.predefined', foreground: 'c0c3b6' },
+      { token: 'type', foreground: 'c9a46a' },
+      { token: 'number', foreground: 'b08a7c' },
+      { token: 'constant', foreground: 'c9a46a' },
+      { token: 'operator', foreground: '8f9486' },
+      { token: 'comment', foreground: '6b7064', fontStyle: 'italic' },
+      { token: 'identifier', foreground: 'e5e6de' },
     ],
-    colors: { 'editor.background': '#0a101c', 'editor.lineHighlightBackground': '#111a2b', 'editorLineNumber.foreground': '#3a4a66' },
+    colors: {
+      'editor.background': C.bg,
+      'editor.lineHighlightBackground': C.surface,
+      'editor.lineHighlightBorder': '#00000000',
+      'editorLineNumber.foreground': '#4c5146',
+      'editorLineNumber.activeForeground': C.muted,
+      'editor.selectionBackground': '#2c3f3d',
+      'editor.inactiveSelectionBackground': '#26312f',
+      'editorCursor.foreground': C.accent,
+      'editorIndentGuide.background1': C.line,
+    },
   })
 }
 export { monaco }
