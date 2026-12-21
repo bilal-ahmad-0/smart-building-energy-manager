@@ -164,7 +164,7 @@ export default function Studio() {
           <ul className="max-h-64 flex-1 divide-y divide-line/60 overflow-y-auto xl:max-h-none xl:min-h-0">
             {rules.length === 0 && <li><Empty title="No rules" hint="Agents will not change any device." /></li>}
             {rules.map((r, i) => (
-              <li key={r.id} className={`cursor-pointer border-l-2 px-3 py-2 transition-colors duration-100 ${selected === r.id ? 'border-accent bg-raised' : 'border-transparent hover:bg-raised/40'}`} onClick={() => select(r.id)}>
+              <li key={r.id} className={`cursor-pointer border-l-[3px] px-3 py-2.5 transition-colors duration-150 ${selected === r.id ? 'border-accent bg-accent/10' : 'border-transparent hover:bg-raised/50'}`} onClick={() => select(r.id)}>
                 <div className="flex items-center justify-between gap-2">
                   <span className={`truncate text-sm font-medium ${r.enabled ? 'text-fg' : 'text-muted line-through'}`}>{r.name}</span>
                   <span onClick={e => e.stopPropagation()}><Toggle on={r.enabled} onChange={v => toggle(r.id, v)} label={`Enable ${r.name}`} /></span>
@@ -195,7 +195,7 @@ export default function Studio() {
               <button className="btn btn-primary btn-sm" disabled={!valid || saving || (selected !== 'new' && !dirty)} onClick={save}>{selected === 'new' ? 'Save rule' : 'Update rule'}</button>
             </div>
           </header>
-          <div className="h-[320px] min-h-0 bg-bg xl:h-auto xl:flex-1">
+          <div className="chrome-dark h-[320px] min-h-0 bg-bg xl:h-auto xl:flex-1">
             <Editor height="100%" language={LANG} theme="sb-dark" value={source} onChange={v => setSource(v ?? '')}
               beforeMount={registerDsl} onMount={ed => { editorRef.current = ed }}
               options={{ minimap: { enabled: false }, fontSize: 13, lineHeight: 20, fontFamily: '"IBM Plex Mono", ui-monospace, Consolas, monospace', scrollBeyondLastLine: false, lineNumbersMinChars: 3, padding: { top: 10 }, tabSize: 2, automaticLayout: true, renderLineHighlight: 'line' }} />

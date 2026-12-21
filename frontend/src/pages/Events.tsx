@@ -42,7 +42,7 @@ export default function Events() {
     <>
       <PageHeader title="Event log" meta={`${rows.length} events`} />
 
-      <div className="mb-3 flex flex-wrap items-end gap-3 rounded-sm border border-line bg-panel px-3 py-2">
+      <div className="mb-3 flex flex-wrap items-end gap-3 rounded border border-line bg-panel px-3.5 py-2.5 shadow-card">
         {sel('room', 'Room', building?.rooms.map(r => r.name) ?? [])}
         {sel('category', 'Event type', CATEGORIES, categoryLabel, 'w-40')}
         {sel('severity', 'Severity', SEVERITIES, s => s[0].toUpperCase() + s.slice(1), 'w-28')}

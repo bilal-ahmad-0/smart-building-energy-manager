@@ -1,6 +1,6 @@
 import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { Link } from 'react-router-dom'
-import { EventRow, Occupancy, tempTone } from '../components/parts'
+import { DeviceIcon, EventRow, Occupancy, tempTone } from '../components/parts'
 import { Empty, ErrorBox, Figure, PageHeader, Panel, Progress, Spinner, StatStrip, Status, chartTooltip } from '../components/ui'
 import type { Tone } from '../components/ui'
 import { DEVICE_COLORS, ROOM_COLORS, clock, deviceLabel, levelColor, temp, watts } from '../format'
@@ -61,8 +61,8 @@ export default function Overview() {
                   <Tooltip {...chartTooltip} labelFormatter={(v: number) => clock(v)} formatter={(v: number) => [`${Math.round(v)} W`, 'Consumption']} />
                   <ReferenceLine y={building.limit_w} stroke={C.crit} strokeDasharray="4 4" strokeWidth={1}
                     label={{ value: `Limit ${Math.round(building.limit_w)} W`, fill: C.crit, fontSize: 11, position: 'insideTopRight' }} />
-                  <Line type="monotone" dataKey="total" name="Consumption" stroke={C.accent} strokeWidth={1.5} dot={false}
-                    activeDot={{ r: 2.5, strokeWidth: 0, fill: C.accent }} isAnimationActive={false} />
+                  <Line type="monotone" dataKey="total" name="Consumption" stroke={C.accent} strokeWidth={2} dot={false}
+                    activeDot={{ r: 3.5, strokeWidth: 2, stroke: C.surface, fill: C.accent }} isAnimationActive={false} />
                 </LineChart>
               </ResponsiveContainer>
             </div>
@@ -84,7 +84,7 @@ export default function Overview() {
         <h2 className="text-sm font-medium text-fg">Rooms</h2>
         <span className="text-2xs text-muted">{building.rooms.length} rooms</span>
       </div>
-      <div className="overflow-x-auto rounded-sm border border-line bg-panel">
+      <div className="overflow-x-auto rounded border border-line bg-panel shadow-card">
         <table className="w-full min-w-[760px]">
           <thead>
             <tr>
@@ -101,17 +101,17 @@ export default function Overview() {
             {building.rooms.map(r => {
               const agent = agents.find(a => a.room === r.name)
               return (
-                <tr key={r.name} className="hover:bg-raised/40">
+                <tr key={r.name} className="transition-colors duration-150 hover:bg-raised/45">
                   <td className="td"><Link to={`/building?room=${encodeURIComponent(r.name)}`} className="link font-medium">{r.name}</Link></td>
                   <td className="td"><Occupancy occupied={r.occupancy} /></td>
                   <td className={`td num text-right ${tempTone(r.temperature, r.target_temperature)}`}>{temp(r.temperature)}</td>
                   <td className="td num text-right text-muted">{r.target_temperature.toFixed(1)}°C</td>
-                  <td className="td num text-right text-fg">{watts(r.power_w)}</td>
+                  <td className="td num text-right font-medium text-fg">{watts(r.power_w)}</td>
                   <td className="td">
-                    <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs">
+                    <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
                       {r.devices.map(d => (
-                        <span key={d.device} className={d.on ? 'text-soft' : 'text-faint'}>
-                          <span className={`mr-1 inline-block h-1.5 w-1.5 rounded-[1px] align-middle ${d.on ? 'bg-soft' : 'border border-line-strong'}`} />
+                        <span key={d.device} className={`inline-flex items-center gap-1.5 ${d.on ? 'font-medium text-fg' : 'text-faint'}`}>
+                          <DeviceIcon device={d.device} on={d.on} className="h-3.5 w-3.5" />
                           {deviceLabel(d.device)}{d.on ? ` on, ${d.watts} W` : ' off'}
                         </span>
                       ))}
@@ -138,7 +138,7 @@ export default function Overview() {
                 <XAxis type="number" tick={tickProps} tickLine={false} axisLine={{ stroke: C.line }} unit=" W" />
                 <YAxis type="category" dataKey="name" width={92} tick={{ fill: C.soft, fontSize: 12 }} tickLine={false} axisLine={false} />
                 <Tooltip {...chartTooltip} formatter={(v: number) => [`${Math.round(v)} W`, 'Draw']} cursor={{ fill: C.raised, fillOpacity: 0.6 }} />
-                <Bar dataKey="watts" name="Draw" barSize={12} radius={[0, 2, 2, 0]} isAnimationActive={false}>
+                <Bar dataKey="watts" name="Draw" barSize={14} radius={[0, 6, 6, 0]} animationDuration={450}>
                   {byRoom.map((_, i) => <Cell key={i} fill={ROOM_COLORS[i % ROOM_COLORS.length]} />)}
                 </Bar>
               </BarChart>
@@ -150,12 +150,15 @@ export default function Overview() {
           {nothingOn ? <div className="flex h-[160px] items-center justify-center"><Empty title="All devices are off" /></div> : (
             <ul className="divide-y divide-line/60">
               {byDevice.map(d => (
-                <li key={d.key} className="flex items-center gap-3 py-2 first:pt-0.5 last:pb-0.5">
-                  <span className="w-12 shrink-0 text-xs text-soft">{d.name}</span>
-                  <div className="h-1.5 flex-1 overflow-hidden rounded-[1px] bg-raised">
-                    <div className="h-full" style={{ width: `${(d.watts / maxDevice) * 100}%`, background: DEVICE_COLORS[d.key] }} />
+                <li key={d.key} className="flex items-center gap-3 py-2.5 first:pt-0.5 last:pb-0.5">
+                  <span className="flex w-16 shrink-0 items-center gap-1.5 text-xs font-medium text-soft">
+                    <DeviceIcon device={d.key} on={d.watts > 0} className="h-3.5 w-3.5" />
+                    {d.name}
+                  </span>
+                  <div className="h-2 flex-1 overflow-hidden rounded-full bg-raised">
+                    <div className="h-full rounded-full transition-[width] duration-500 ease-out" style={{ width: `${(d.watts / maxDevice) * 100}%`, background: DEVICE_COLORS[d.key] }} />
                   </div>
-                  <span className="num w-16 shrink-0 text-right text-xs text-fg">{watts(d.watts)}</span>
+                  <span className="num w-16 shrink-0 text-right text-xs font-medium text-fg">{watts(d.watts)}</span>
                 </li>
               ))}
             </ul>

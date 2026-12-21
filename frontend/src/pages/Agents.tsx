@@ -128,8 +128,8 @@ export default function Agents() {
                     const active = a.agent_id === selected.agent_id
                     return (
                       <tr key={a.agent_id} onClick={() => setSelectedId(a.agent_id)} aria-selected={active}
-                        className={`cursor-pointer transition-colors duration-100 ${active ? 'bg-raised' : 'hover:bg-raised/40'}`}>
-                        <td className={`td num whitespace-nowrap text-xs ${active ? 'border-l-2 border-accent pl-[10px] text-fg' : 'border-l-2 border-transparent text-soft'}`}>{a.agent_id}</td>
+                        className={`cursor-pointer transition-colors duration-150 ${active ? 'bg-accent/10' : 'hover:bg-raised/50'}`}>
+                        <td className={`td num whitespace-nowrap text-xs font-medium ${active ? 'border-l-[3px] border-accent pl-[9px] text-accent' : 'border-l-[3px] border-transparent text-soft'}`}>{a.agent_id}</td>
                         <td className="td text-soft">{a.room}</td>
                         <td className="td"><Status tone={workerTone(a.worker_status)}>{a.worker_status}</Status></td>
                         <td className="td"><Status tone={phaseTone(a.phase)} marker={false}>{a.phase}</Status></td>

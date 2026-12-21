@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { api } from '../api'
+import { DeviceIcon } from '../components/parts'
 import { Empty, ErrorBox, Figure, PageHeader, Panel, Spinner, StatStrip, chartTooltip } from '../components/ui'
 import { DEVICE_COLORS, ROOM_COLORS, clock, deviceLabel } from '../format'
 import { C } from '../lib/theme'
@@ -48,10 +49,10 @@ export default function Analytics() {
     <>
       <PageHeader title="Energy analytics"
         actions={
-          <div className="inline-flex items-center rounded-sm border border-line bg-panel p-0.5" role="group" aria-label="Time range">
+          <div className="inline-flex items-center rounded border border-line bg-panel p-0.5 shadow-card" role="group" aria-label="Time range">
             {RANGES.map(([k, l]) => (
               <button key={k} onClick={() => setRange(k)} aria-pressed={range === k}
-                className={`h-6 rounded-[2px] px-2 text-xs transition-colors duration-100 ${range === k ? 'bg-raised text-fg' : 'text-muted hover:text-soft'}`}>{l}</button>
+                className={`h-7 rounded-sm px-2.5 text-xs font-medium transition-all duration-150 ${range === k ? 'bg-accent text-white shadow-sm' : 'text-muted hover:text-fg'}`}>{l}</button>
             ))}
           </div>
         } />
@@ -111,7 +112,7 @@ export default function Analytics() {
                     <XAxis dataKey="name" tick={{ fill: C.soft, fontSize: 11 }} tickLine={false} axisLine={{ stroke: C.line }} interval={0} />
                     <YAxis tick={tickProps} tickLine={false} axisLine={false} width={60} unit=" Wh" />
                     <Tooltip {...chartTooltip} formatter={(v: number) => `${v.toFixed(1)} Wh`} cursor={{ fill: C.raised, fillOpacity: 0.6 }} />
-                    <Bar dataKey="wh" name="Energy" barSize={26} radius={[2, 2, 0, 0]} isAnimationActive={false}>
+                    <Bar dataKey="wh" name="Energy" barSize={26} radius={[6, 6, 0, 0]} animationDuration={450}>
                       {roomEnergy.map(r => <Cell key={r.name} fill={r.fill} />)}
                     </Bar>
                   </BarChart>
@@ -125,12 +126,15 @@ export default function Analytics() {
               {deviceEnergy.length === 0 ? <Empty title="No energy recorded" /> : (
                 <ul className="divide-y divide-line/60">
                   {deviceEnergy.map(d => (
-                    <li key={d.key} className="flex items-center gap-3 py-2 first:pt-0.5 last:pb-0.5">
-                      <span className="w-12 shrink-0 text-xs text-soft">{d.name}</span>
-                      <div className="h-1.5 flex-1 overflow-hidden rounded-[1px] bg-raised">
-                        <div className="h-full" style={{ width: `${(d.wh / maxDeviceWh) * 100}%`, background: DEVICE_COLORS[d.key] }} />
+                    <li key={d.key} className="flex items-center gap-3 py-2.5 first:pt-0.5 last:pb-0.5">
+                      <span className="flex w-16 shrink-0 items-center gap-1.5 text-xs font-medium text-soft">
+                        <DeviceIcon device={d.key} on={d.wh > 0} className="h-3.5 w-3.5" />
+                        {d.name}
+                      </span>
+                      <div className="h-2 flex-1 overflow-hidden rounded-full bg-raised">
+                        <div className="h-full rounded-full transition-[width] duration-500 ease-out" style={{ width: `${(d.wh / maxDeviceWh) * 100}%`, background: DEVICE_COLORS[d.key] }} />
                       </div>
-                      <span className="num w-20 shrink-0 text-right text-xs text-fg">{d.wh.toFixed(1)} Wh</span>
+                      <span className="num w-20 shrink-0 text-right text-xs font-medium text-fg">{d.wh.toFixed(1)} Wh</span>
                     </li>
                   ))}
                 </ul>

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api } from '../api'
-import { EventRow, Occupancy, tempTone } from '../components/parts'
+import { EventRow, Occupancy, DeviceIcon, tempTone } from '../components/parts'
 import { Empty, ErrorBox, PageHeader, Panel, Spinner, Status, Toggle } from '../components/ui'
 import { deviceLabel, temp, watts } from '../format'
 import { useStore } from '../store'
@@ -48,28 +48,36 @@ export default function BuildingMonitor() {
       <div className="grid items-start gap-3 xl:grid-cols-[minmax(0,1fr)_352px]">
         <div className="min-w-0 space-y-3">
           <Panel title="Floor plan" meta="Select a room to inspect" pad>
-            <div className="rounded-sm border border-line bg-bg p-2">
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-12 sm:auto-rows-[minmax(96px,1fr)]">
+            <div className="blueprint-grid rounded border border-line p-3">
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-12 sm:auto-rows-[minmax(104px,1fr)]">
                 {building.rooms.map((r, i) => {
                   const active = r.name === room.name
                   const ra = agents.find(a => a.room === r.name)
+                  const warmRoom = r.temperature > r.target_temperature + 2
+                  const roomTint = active
+                    ? 'border-accent bg-panel ring-2 ring-accent/25 shadow-card-hover'
+                    : warmRoom
+                      ? 'border-amber/35 bg-panel hover:-translate-y-0.5 hover:border-amber/60 hover:shadow-card-hover'
+                      : r.occupancy
+                        ? 'border-accent/30 bg-panel hover:-translate-y-0.5 hover:border-accent/60 hover:shadow-card-hover'
+                        : 'border-line bg-panel/90 hover:-translate-y-0.5 hover:border-line-strong hover:shadow-card-hover'
                   return (
                     <button type="button" key={r.name} onClick={() => setParams({ room: r.name })}
-                      className={`flex h-full flex-col justify-between rounded-sm border p-3 text-left transition-colors duration-100 ${TILE_SPAN[i % TILE_SPAN.length]} ${active ? 'border-accent/70 bg-accent/[0.06]' : 'border-line bg-panel hover:border-line-strong'}`}>
+                      className={`flex h-full flex-col justify-between rounded border p-3.5 text-left transition-all duration-200 ${TILE_SPAN[i % TILE_SPAN.length]} ${roomTint}`}>
                       <div className="flex items-start justify-between gap-2">
-                        <span className="text-sm font-medium text-fg">{r.name}</span>
+                        <span className="text-sm font-semibold text-fg">{r.name}</span>
                         <Occupancy occupied={r.occupancy} />
                       </div>
                       <div className="mt-3">
                         <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-                          <span className={`num text-xl leading-6 ${tempTone(r.temperature, r.target_temperature)}`}>{temp(r.temperature)}</span>
+                          <span className={`num text-xl font-semibold leading-6 ${tempTone(r.temperature, r.target_temperature)}`}>{temp(r.temperature)}</span>
                           <span className="text-2xs text-muted">target <span className="num text-soft">{r.target_temperature.toFixed(1)}°C</span></span>
-                          <span className="num text-sm text-fg">{watts(r.power_w)}</span>
+                          <span className="num text-sm font-medium text-fg">{watts(r.power_w)}</span>
                         </div>
                         <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 border-t border-line/70 pt-2">
                           {r.devices.map(d => (
-                            <span key={d.device} className={`inline-flex items-center gap-1.5 text-2xs ${d.on ? 'text-soft' : 'text-faint'}`}>
-                              <span className={`h-1.5 w-1.5 rounded-[1px] ${d.on ? 'bg-soft' : 'border border-line-strong'}`} />
+                            <span key={d.device} className={`inline-flex items-center gap-1.5 text-2xs transition-colors duration-150 ${d.on ? 'font-medium text-fg' : 'text-faint'}`}>
+                              <DeviceIcon device={d.device} on={d.on} className="h-3.5 w-3.5" />
                               {deviceLabel(d.device)} {d.on ? `${d.watts} W` : 'off'}
                             </span>
                           ))}
@@ -123,11 +131,12 @@ export default function BuildingMonitor() {
                     return (
                       <li key={d.device} className="flex items-center justify-between gap-3 py-2">
                         <div className="min-w-0">
-                          <div className="flex items-baseline gap-2 text-sm text-fg">
-                            {deviceLabel(d.device)}
-                            {hold && <span className="text-2xs text-muted">held {Math.ceil(hold.remaining_s)} s</span>}
+                          <div className="flex items-center gap-2 text-sm font-medium text-fg">
+                            <DeviceIcon device={d.device} on={d.on} className="h-4 w-4 shrink-0" />
+                            <span>{deviceLabel(d.device)}</span>
+                            {hold && <span className="rounded-full bg-raised px-2 py-0.5 text-2xs font-normal text-muted">held {Math.ceil(hold.remaining_s)} s</span>}
                           </div>
-                          <div className="num text-2xs text-muted">{d.on ? `On · ${d.watts} W` : 'Off · 0 W'}</div>
+                          <div className="num pl-6 text-2xs text-muted">{d.on ? `On · ${d.watts} W` : 'Off · 0 W'}</div>
                         </div>
                         <Toggle on={d.on} disabled={busy === `${room.name}/${d.device}`} onChange={v => command(room, d.device, v)} label={`${deviceLabel(d.device)} power`} />
                       </li>
