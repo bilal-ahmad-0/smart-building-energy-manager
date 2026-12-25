@@ -55,8 +55,8 @@ export default function Settings() {
     catch (e) { setServerErr((e as ApiError).message); toast('error', 'Settings rejected by the server') } finally { setSaving(false) }
   }
   const sim = async (a: string) => { try { await api(`/api/simulation/${a}`, { method: 'POST' }) } catch (e) { toast('warn', (e as Error).message) } }
-  const n = (k: string, v: number, set: (x: number) => void, props: { step?: number; min?: number; max?: number } = {}) => (
-    <input className="input" aria-invalid={!!errs[k]} type="number" value={Number.isNaN(v) ? '' : v} step={props.step ?? 1} min={props.min} max={props.max} onChange={e => edit(() => set(num(e.target.value)))} />
+  const n = (k: string, v: number, set: (s: S, x: number) => void, props: { step?: number; min?: number; max?: number } = {}) => (
+    <input className="input" aria-invalid={!!errs[k]} type="number" value={Number.isNaN(v) ? '' : v} step={props.step ?? 1} min={props.min} max={props.max} onChange={e => edit(s => set(s, num(e.target.value)))} />
   )
 
   return (
@@ -92,9 +92,9 @@ export default function Settings() {
             <p className="mt-1 text-xs text-muted">Shared budget enforced by the central controller.</p>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Power limit (W)" error={errs.power_limit_w} hint="Lowering it sheds devices if needed">{n('power_limit_w', form.power_limit_w, v => (form.power_limit_w = v), { step: 100 })}</Field>
-            <Field label="Warning threshold (%)" error={errs.warning_threshold_pct}>{n('warning_threshold_pct', form.warning_threshold_pct, v => (form.warning_threshold_pct = v))}</Field>
-            <Field label="Critical threshold (%)" error={errs.critical_threshold_pct} hint="Fans and ACs are refused above this load">{n('critical_threshold_pct', form.critical_threshold_pct, v => (form.critical_threshold_pct = v))}</Field>
+            <Field label="Power limit (W)" error={errs.power_limit_w} hint="Lowering it sheds devices if needed">{n('power_limit_w', form.power_limit_w, (s, v) => (s.power_limit_w = v), { step: 100 })}</Field>
+            <Field label="Warning threshold (%)" error={errs.warning_threshold_pct}>{n('warning_threshold_pct', form.warning_threshold_pct, (s, v) => (s.warning_threshold_pct = v))}</Field>
+            <Field label="Critical threshold (%)" error={errs.critical_threshold_pct} hint="Fans and ACs are refused above this load">{n('critical_threshold_pct', form.critical_threshold_pct, (s, v) => (s.critical_threshold_pct = v))}</Field>
           </div>
         </section>
 
@@ -104,9 +104,9 @@ export default function Settings() {
             <p className="mt-1 text-xs text-muted">Draw of each device while on.</p>
           </div>
           <div className="grid gap-3 sm:grid-cols-3">
-            <Field label="Lights (W)" error={errs.lights_w}>{n('lights_w', form.device_ratings.lights_w, v => (form.device_ratings.lights_w = v))}</Field>
-            <Field label="Fan (W)" error={errs.fan_w}>{n('fan_w', form.device_ratings.fan_w, v => (form.device_ratings.fan_w = v))}</Field>
-            <Field label="Air conditioner (W)" error={errs.ac_w}>{n('ac_w', form.device_ratings.ac_w, v => (form.device_ratings.ac_w = v))}</Field>
+            <Field label="Lights (W)" error={errs.lights_w}>{n('lights_w', form.device_ratings.lights_w, (s, v) => (s.device_ratings.lights_w = v))}</Field>
+            <Field label="Fan (W)" error={errs.fan_w}>{n('fan_w', form.device_ratings.fan_w, (s, v) => (s.device_ratings.fan_w = v))}</Field>
+            <Field label="Air conditioner (W)" error={errs.ac_w}>{n('ac_w', form.device_ratings.ac_w, (s, v) => (s.device_ratings.ac_w = v))}</Field>
           </div>
         </section>
 
@@ -116,10 +116,10 @@ export default function Settings() {
             <p className="mt-1 text-xs text-muted">Speed, temperature range and occupancy behaviour.</p>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Speed (×)" error={errs.simulation_speed} hint="Ticks per second">{n('simulation_speed', form.simulation_speed, v => (form.simulation_speed = v), { step: 0.25 })}</Field>
-            <Field label="Occupancy change probability" error={errs.occupancy_change_prob} hint="Per room per tick (0–0.5)">{n('occupancy_change_prob', form.occupancy_change_prob, v => (form.occupancy_change_prob = v), { step: 0.01 })}</Field>
-            <Field label="Ambient minimum (°C)" error={errs.ambient_min_c}>{n('ambient_min_c', form.ambient_min_c, v => (form.ambient_min_c = v))}</Field>
-            <Field label="Ambient maximum (°C)" error={errs.ambient_max_c}>{n('ambient_max_c', form.ambient_max_c, v => (form.ambient_max_c = v))}</Field>
+            <Field label="Speed (×)" error={errs.simulation_speed} hint="Ticks per second">{n('simulation_speed', form.simulation_speed, (s, v) => (s.simulation_speed = v), { step: 0.25 })}</Field>
+            <Field label="Occupancy change probability" error={errs.occupancy_change_prob} hint="Per room per tick (0–0.5)">{n('occupancy_change_prob', form.occupancy_change_prob, (s, v) => (s.occupancy_change_prob = v), { step: 0.01 })}</Field>
+            <Field label="Ambient minimum (°C)" error={errs.ambient_min_c}>{n('ambient_min_c', form.ambient_min_c, (s, v) => (s.ambient_min_c = v))}</Field>
+            <Field label="Ambient maximum (°C)" error={errs.ambient_max_c}>{n('ambient_max_c', form.ambient_max_c, (s, v) => (s.ambient_max_c = v))}</Field>
           </div>
         </section>
 
@@ -129,8 +129,8 @@ export default function Settings() {
             <p className="mt-1 text-xs text-muted">How agents react to rejections and manual control.</p>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Retry cooldown (ticks)" error={errs.retry_cooldown_ticks} hint="Wait after a rejected ON request">{n('retry_cooldown_ticks', form.retry_cooldown_ticks, v => (form.retry_cooldown_ticks = v))}</Field>
-            <Field label="Manual hold (seconds)" error={errs.manual_hold_seconds} hint="Agents leave manually set devices alone">{n('manual_hold_seconds', form.manual_hold_seconds, v => (form.manual_hold_seconds = v))}</Field>
+            <Field label="Retry cooldown (ticks)" error={errs.retry_cooldown_ticks} hint="Wait after a rejected ON request">{n('retry_cooldown_ticks', form.retry_cooldown_ticks, (s, v) => (s.retry_cooldown_ticks = v))}</Field>
+            <Field label="Manual hold (seconds)" error={errs.manual_hold_seconds} hint="Agents leave manually set devices alone">{n('manual_hold_seconds', form.manual_hold_seconds, (s, v) => (s.manual_hold_seconds = v))}</Field>
           </div>
         </section>
 
@@ -155,14 +155,14 @@ export default function Settings() {
                 {form.rooms.map((r, i) => (
                   <tr key={r.name}>
                     <td className="td font-medium text-fg">{r.name}</td>
-                    <td className="td w-[112px]">{n(`r${i}.target`, r.target_temperature_c, v => (form.rooms[i].target_temperature_c = v))}</td>
-                    <td className="td w-[112px]">{n(`r${i}.init`, r.initial_temperature_c, v => (form.rooms[i].initial_temperature_c = v), { step: 0.5 })}</td>
+                    <td className="td w-[112px]">{n(`r${i}.target`, r.target_temperature_c, (s, v) => (s.rooms[i].target_temperature_c = v))}</td>
+                    <td className="td w-[112px]">{n(`r${i}.init`, r.initial_temperature_c, (s, v) => (s.rooms[i].initial_temperature_c = v), { step: 0.5 })}</td>
                     <td className="td">
                       <input type="checkbox" className="mt-1.5 h-3.5 w-3.5 accent-accent" aria-label={`${r.name} starts occupied`} checked={r.initial_occupancy}
-                        onChange={e => edit(() => (form.rooms[i].initial_occupancy = e.target.checked))} />
+                        onChange={e => edit(s => (s.rooms[i].initial_occupancy = e.target.checked))} />
                     </td>
-                    <td className="td w-[112px]">{n(`r${i}.bias`, r.occupancy_bias, v => (form.rooms[i].occupancy_bias = v), { step: 0.05 })}</td>
-                    <td className="td w-[112px]">{n(`r${i}.heat`, r.heat_factor, v => (form.rooms[i].heat_factor = v), { step: 0.1 })}</td>
+                    <td className="td w-[112px]">{n(`r${i}.bias`, r.occupancy_bias, (s, v) => (s.rooms[i].occupancy_bias = v), { step: 0.05 })}</td>
+                    <td className="td w-[112px]">{n(`r${i}.heat`, r.heat_factor, (s, v) => (s.rooms[i].heat_factor = v), { step: 0.1 })}</td>
                   </tr>
                 ))}
               </tbody>

@@ -114,7 +114,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }
       ws.onerror = () => ws?.close()
     }
-    refresh().finally(connect)
+    refresh().finally(() => { if (!closed) connect() })
     return () => { closed = true; clearTimeout(timer); clearInterval(ping); ws?.close() }
   }, [applyFull, refresh])
 

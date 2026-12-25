@@ -10,7 +10,7 @@ Real bugs found while building the project (nothing here is invented).
   `str(DeviceType.LIGHTS)` is `"DeviceType.LIGHTS"` on Python 3.11+ (not `"lights"`). The traceback pointed at
   `PowerController.hold_remaining -> parse_device`.
 * **Fix:** `parse_device` returns enum members unchanged; callers no longer branch on `isinstance(.., str)`.
-  Regression test: `test_devices.py::test_parse_device_accepts_enum_member`.
+  Regression test: `test_adts.py::test_parse_device_accepts_text_and_enum_member`.
 * **Why the agent survived:** the per-cycle `try/except` in `RoomAgent._run` kept the thread alive and reported the error.
 
 ## BUG-2 — over-limit rejection was reported as a "non-essential device" refusal
